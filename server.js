@@ -25,6 +25,11 @@ app.post("/register", async (q, s) => {
       allowRing: allowRing !== false, allowInfo: allowInfo !== false,
       allowLock: allowLock !== false, adminOn: adminOn === true
     }, { merge: true });
+    const same = await devs(room).where("name", "==", name || "Phone").get();
+    const batch = db.batch();
+    let n = 0;
+    same.docs.forEach(d => { if (d.id !== id) { batch.delete(d.ref); n++; } });
+    if (n > 0) await batch.commit();
     s.json({ ok: true });
   } catch (e) { console.error("REGISTER", e.message); bad(s, 500, "error"); }
 });
@@ -85,10 +90,16 @@ app.post("/refresh", (q, s) => command(q, s, "info"));
 app.post("/lock", (q, s) => command(q, s, "lock"));
 
 app.post("/ack", async (q, s) => {
-  const { room, id, rid, state } = q.body || {};
+  const { room, id, rid, state, how } = q.body || {};
   if (!okRoom(room) || !id) return bad(s, 400, "bad request");
   try {
-    await devs(room).doc(id).update({ ring: { rid: rid || "", state: state || "stopped", ts: Date.now() } });
+    const ref = devs(room).doc(id);
+    const doc = await ref.get();
+    if (!doc.exists) return bad(s, 404, "device not found");
+    await ref.update({ ring: {
+      rid: rid || "", state: state || "stopped", how: how || "",
+      by: doc.data().name || "", ts: Date.now()
+    } });
     s.json({ ok: true });
   } catch (e) { console.error("ACK", e.message); bad(s, 500, "error"); }
 });
