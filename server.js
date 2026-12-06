@@ -43,9 +43,10 @@ app.post("/ring", async (q, s) => {
       android: { priority: "high", ttl: 60000 }
     });
     s.json({ ok: true });
-  } catch (e) {
+    } catch (e) {
+    console.error("SEND ERROR", e.code, e.message);
     if (String(e.code).includes("registration-token-not-registered")) { delete d[toId]; save(); }
-    s.status(500).send("send failed");
+    s.status(500).send("send failed: " + e.code);
   }
 });
 
