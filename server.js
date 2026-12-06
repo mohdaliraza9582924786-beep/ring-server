@@ -39,7 +39,7 @@ app.post("/ring", async (q, s) => {
   try {
     await admin.messaging().send({
       token: to.token,
-      data: { type: "ring", from: from ? from.name : "Someone" },
+      data: { type: "ring", sender: from ? from.name : "Someone" },
       android: { priority: "high", ttl: 60000 }
     });
     s.json({ ok: true });
